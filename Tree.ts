@@ -293,7 +293,7 @@ const burst = points(Array.from({ length: 90 }, () => V(0, 0, 0)), 0.11);
 burst.position.set(-0.4, 0.5, 1.0); burst.visible = false;
 const dirs = Array.from({ length: 90 }, () => V((R() - 0.5) * 0.8, 0.5 + R(), (R() - 0.5) * 0.8));
 
-const wishText = 'Этот мишка будет обнимать тебя, когда меня нет рядом. С Новым годом! 🧸❤️';
+const wishText = 'Пусть в новом году тебя почаще радуют и крепко обнимают 🧸❤️';
 let opened = -1;
 open.onclick = () => { opened = performance.now(); open.hidden = true; };
 next.onclick = () => {

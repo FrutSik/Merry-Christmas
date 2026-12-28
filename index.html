@@ -83,7 +83,15 @@ section.read h1{opacity:0;max-height:0;margin:0}
 .hint{background:#ff5c8a;border-radius:99px;padding:10px 24px;font-weight:800;box-shadow:0 4px 0 #a82c55;text-shadow:none}
 #tap{background:#1b1150cc;border-radius:99px;padding:8px 18px;font-weight:800;font-size:.95rem;transition:opacity .6s;animation:hop2 1s infinite alternate;text-shadow:0 1px 6px #000}
 @keyframes hop2{to{transform:translateY(-6px)}}
-#tap.gone{opacity:0}
+#tap{pointer-events:none}
+#tap.gone{opacity:0;visibility:hidden}
+section.read{height:100%;min-height:0}
+.paper{font-size:clamp(.78rem,2.1vh,.95rem);line-height:1.45}
+.paper p+p{margin-top:8px}
+.env.open+.paper{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y}
+.slot{display:grid;justify-items:center;align-items:center}.slot>*{grid-area:1/1}
+#more{visibility:hidden;opacity:0;transform:translateY(12px);transition:.5s .8s}
+#more.show{visibility:visible;opacity:1;transform:none}
 </style>
 </head>
 <body>
@@ -106,13 +114,13 @@ section.read h1{opacity:0;max-height:0;margin:0}
 <h1>Пожелания</h1>
 <p>Нажми на слово, и произойдёт магия ✨</p>
 <canvas id="magic" width="360" height="440" aria-label="Искры складываются в слова"></canvas>
-<p id="tap" aria-live="polite">Нажимай 👆</p>
+<div class="slot"><p id="tap" aria-live="polite">Нажимай 👆</p><button class="btn" id="more" type="button">Дальше 💌</button></div>
 </section>
 
 <section>
 <h1>Тебе письмо</h1>
 <button class="env" id="env" type="button" aria-label="Открыть письмо"><i></i><b>💛</b></button>
-<div class="paper"><p>Дорогая подруга! Спасибо за смех, разговоры и за то, что с тобой можно быть собой.</p><p>Пусть в 2027-м у тебя будет много тепла, удачи и поводов улыбаться. С Новым годом! 🎄</p></div>
+<div class="paper"><p>Дорогая Маша!</p><p>Вот и прошёл этот год. За это время было много весёлых и классных моментов, связанных с тобой. Я очень счастлив, что встретил тебя. С тобой каждый день становится ярче, веселее и смешнее. Я рад, что Новый год буду встречать именно с тобой.</p><p>В новом году желаю тебе счастья, крепкого здоровья, исполнения всех желаний, побольше радостных моментов и улыбок. Пусть у тебя всё получается, а рядом всегда будут люди, которые тебя ценят и любят.</p><p>Спасибо тебе за этот год, за все наши моменты, за смех и за то, что ты есть в моей жизни. Надеюсь, впереди нас ждёт ещё много прекрасных воспоминаний и счастливых моментов.</p><p>С Новым годом! ❤️</p></div>
 </section>
 </main>
 <nav aria-label="Странички"><button type="button" aria-current="page"><span>🌙</span>Начало</button><button type="button"><span>🎄</span>Ёлка</button><button type="button"><span>✨</span>Пожелания</button><button type="button"><span>💌</span>Письмо</button></nav>
@@ -245,8 +253,10 @@ magic.onpointerup = () => {
         form(words[++word % words.length]);
         const tap = $('#tap');
         tap.textContent = 'Нажми ещё раз 👆';
-        if (words[word % words.length] === '♥')
+        if (words[word % words.length] === '♥') {
             tap.classList.add('gone');
+            $('#more').classList.add('show');
+        }
     }
     finger = null;
 };
@@ -276,6 +286,7 @@ function spark() {
 }
 form(words[0]);
 spark();
+$('#more').onclick = () => go(3, $('#more'));
 $('#env').onclick = () => { $('#env').classList.add('open'); $('#env').parentElement.classList.add('read'); salute(5); };
 // свой фон для каждой странички
 const times = (n, make) => Array.from({ length: n }, (_, i) => make(i));
@@ -707,7 +718,7 @@ const burst = points(Array.from({ length: 90 }, () => V(0, 0, 0)), 0.11);
 burst.position.set(-0.4, 0.5, 1.0);
 burst.visible = false;
 const dirs = Array.from({ length: 90 }, () => V((R() - 0.5) * 0.8, 0.5 + R(), (R() - 0.5) * 0.8));
-const wishText = 'Этот мишка будет обнимать тебя, когда меня нет рядом. С Новым годом! 🧸❤️';
+const wishText = 'Пусть в новом году тебя почаще радуют и крепко обнимают 🧸❤️';
 let opened = -1;
 open.onclick = () => { opened = performance.now(); open.hidden = true; };
 next.onclick = () => {
@@ -1285,6 +1296,7 @@ const pages = document.querySelectorAll('section'), dummy = new THREE.Object3D()
     dgeo.setAttribute('position', new THREE.BufferAttribute(dust, 3));
     s.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ map: glow, size: 0.2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     let next = 0;
+    let start = 0;
     // насыщенные ночные цвета
     const done = new Set();
     s.traverse(o => {
@@ -1297,7 +1309,7 @@ const pages = document.querySelectorAll('section'), dummy = new THREE.Object3D()
         }
     });
     v.tick = now => {
-        const t = now / 95, p = (now / 11000 + 0.45) % 1, k = 0.82;
+        const t = now / 95, p = (Math.max(0, now - (start || (start = now + 900))) / 11000) % 1, k = 0.82;
         team.position.set(-5.8 + p * 9.6, 1.7 + p * 0.9 + Math.sin(p * 9) * 0.25, 0);
         team.scale.setScalar(k);
         team.rotation.z = 0.08 + Math.cos(p * 9) * 0.07;
