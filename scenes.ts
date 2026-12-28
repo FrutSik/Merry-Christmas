@@ -309,8 +309,17 @@ const pages = document.querySelectorAll<HTMLElement>('section'), dummy = new THR
   };
 })();
 
+// заранее готовим сцены, чтобы не было рывка при первом переходе
+views.forEach((v, i) => setTimeout(() => {
+  const w = v.canvas.clientWidth, h = v.canvas.clientHeight;
+  v.renderer.setSize(w, h, false); v.camera.aspect = w / h; v.camera.updateProjectionMatrix();
+  v.tick(performance.now()); v.renderer.render(v.scene, v.camera);
+}, 200 + i * 500));
+let previous = 0;
 function frame(now: number): void {
   requestAnimationFrame(frame);
+  if (now - previous < 31) return;
+  previous = now;
   for (const v of views) {
     if (!v.seen) continue;
     const w = v.canvas.clientWidth, h = v.canvas.clientHeight;

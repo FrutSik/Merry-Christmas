@@ -337,12 +337,52 @@ heart.bezierCurveTo(0.12, 0.15, 0.19, 0.01, 0, -0.11);
 mesh(new THREE.ExtrudeGeometry(heart, { depth: 0.05, bevelSize: 0.015, bevelThickness: 0.015 }), mat(0xe8123c, 0.25, 0.3), 0, 0.25, 0.215, bear);
 bear.position.set(-0.4, 0, 1.0); bear.scale.setScalar(0.8); bear.visible = false; scene.add(bear);
 
-let visible = false;
+// меньше вызовов отрисовки: картинка та же
+const skip = new Set<T.Object3D>([big.group, bear, ...flames]);
+const bins = new Map<string, { m: T.MeshStandardMaterial; parts: T.BufferGeometry[]; old: T.Mesh[] }>();
+scene.updateMatrixWorld(true);
+(function collect(node: T.Object3D): void {
+  for (const o of node.children) {
+    if (skip.has(o)) continue;
+    if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) {
+      const m = o.material as T.MeshStandardMaterial;
+      if (!m.transparent) {
+        const key = [m.type, m.color.getHex(), m.roughness, m.metalness, m.map?.uuid, m.bumpMap?.uuid, m.emissive?.getHex(), m.side, m.envMapIntensity].join();
+        const bin = bins.get(key) ?? { m, parts: [], old: [] };
+        const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+        bin.parts.push(g); bin.old.push(o); bins.set(key, bin);
+      }
+    }
+    collect(o);
+  }
+})(scene);
+bins.forEach(({ m, parts, old }) => {
+  if (parts.length < 2) return;
+  const out = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]] as [string, number][]) {
+    const data = new Float32Array(parts.reduce((n, g) => n + g.getAttribute('position').count * size, 0));
+    let at = 0;
+    for (const g of parts) { data.set((g.getAttribute(name) as T.BufferAttribute).array as Float32Array, at); at += g.getAttribute(name).count * size; }
+    out.setAttribute(name, new THREE.BufferAttribute(data, size));
+  }
+  old.forEach(o => o.removeFromParent()); scene.add(new THREE.Mesh(out, m));
+});
+
+let visible = false, previous = 0, slow = 0, count = 0;
 new IntersectionObserver(e => { visible = e[0].isIntersecting; }, { threshold: 0.05 }).observe(canvas);
 const ease = (k: number) => k * k * (3 - 2 * k), clamp = (k: number) => Math.min(1, Math.max(0, k));
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  if (!visible) return;
+  if (!visible) { previous = 0; return; }
+  const flying = opened >= 0 && now - opened < 6000;
+  if (!flying && now - previous < 31) return;
+  if (previous && now - previous < 250) { slow += now - previous; count++; }
+  previous = now;
+  if (count === 40) {
+    const ratio = renderer.getPixelRatio();
+    if (slow / count > 45 && ratio > 1) { renderer.setPixelRatio(Math.max(1, ratio - 0.2)); canvas.width = 0; }
+    slow = count = 0;
+  }
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== Math.floor(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   const s = opened < 0 ? 0 : (now - opened) / 1000;

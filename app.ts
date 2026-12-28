@@ -35,7 +35,7 @@ function setup(c: HTMLCanvasElement, w: number, h: number): Ctx {
 }
 const fx = $<HTMLCanvasElement>('#c');
 let x: Ctx, W = 0, H = 0;
-function size(): void { W = innerWidth; H = innerHeight; x = setup(fx, W, H); }
+function size(): void { W = innerWidth; H = innerHeight; x = setup(fx, W, H); fx.width = W; fx.height = H; x.setTransform(1, 0, 0, 1, 0, 0); }
 size(); addEventListener('resize', size);
 
 // снег и салют
